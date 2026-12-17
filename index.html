@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#1b1d25;--line:#30333f;--accent:#56dbc9;--muted:#a9adba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f4f7;font:14px system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:20px;margin:0}h1 small{font-size:11px;color:var(--muted);font-weight:400}h2{font-size:14px;margin:0 0 12px}p{margin:8px 0;color:var(--muted);line-height:1.45}
+button,select,input{font:inherit}button,select,input[type=text],input[type=number]{background:#272a35;color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}button{cursor:pointer}button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}button.primary{background:var(--accent);color:#09221f;font-weight:700;border:0}
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 260px;gap:12px;padding:12px;max-width:1600px;margin:auto}
+.panel,.workspace,.timeline{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.workspace{display:flex;align-items:center;flex-direction:column;justify-content:center;min-height:360px;background:#08090d;overflow:hidden}
+canvas{display:block;width:auto;height:auto;max-width:100%;max-height:62vh;object-fit:contain;background:#000;box-shadow:0 0 0 1px #333}
+label{display:grid;gap:6px;margin:13px 0;color:var(--muted);font-size:12px}label input,label select{width:100%;color:#fff}input[type=range]{accent-color:var(--accent);padding:0}input[type=color]{height:38px;border:0;background:none}
+.drop{display:block;text-align:center;padding:20px 8px;border:1px dashed #626775;border-radius:10px;cursor:pointer;margin:0 0 10px;color:var(--accent)}.drop.active{background:#234840}.drop input{display:none}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{min-width:0}.timeline{grid-column:1/-1}.timeline input{flex:1;min-width:100px}.track{height:25px;border:1px solid var(--line);background:#12141a;border-radius:5px;margin-top:8px;overflow:hidden;position:relative}.track span{display:block;height:100%;padding:4px 8px;color:#e3faf7;background:#285c57;font-size:11px;white-space:nowrap;overflow:hidden}.track.effects span{background:#514879}.track.title span{background:#805b39}.meta{font:11px ui-monospace,monospace;color:var(--muted)}#filename{overflow-wrap:anywhere}#status{min-height:1.4em;font-size:12px;color:var(--accent)}
+@media(max-width:850px){main{grid-template-columns:1fr 1fr}.workspace{grid-column:1/-1;grid-row:1;min-height:0}canvas{max-height:52vh}.panel{padding:12px}header{padding:12px}.timeline{grid-row:2}.row button{flex:0 0 auto}}
+@media(max-width:440px){main{gap:8px;padding:8px}.panel{padding:10px}.panel h2{font-size:13px}header h1{font-size:17px}label{margin:10px 0}button,select,input[type=text],input[type=number]{padding:8px}}
+</style>
+</head>
+<body>
+<header><h1>Motion Studio <small>v0.1.0</small></h1><div class="row"><button id="png">PNG</button><button id="export" class="primary">Esporta video</button></div></header>
+<main>
+<section class="panel">
+<h2>Media & progetto</h2>
+<label class="drop" id="drop">＋ Importa foto o video<input id="file" type="file" accept="image/*,video/*"></label>
+<p id="filename">Nessun file • scena demo</p><button id="remove">Rimuovi media</button>
+<label>Formato<select id="format"><option value="1080x1920">9:16 • 1080 × 1920</option><option value="1920x1080">16:9 • 1920 × 1080</option><option value="1080x1080">1:1 • 1080 × 1080</option><option value="1080x1350">4:5 • 1080 × 1350</option></select></label>
+<label>Durata (secondi)<input id="duration" type="number" min="1" max="60" step="1" value="15"></label>
+<label>Adattamento<select id="fit"><option value="cover">Riempi</option><option value="contain">Contieni</option></select></label>
+<label>Zoom <input id="zoom" type="range" min="1" max="2.5" step=".01" value="1"></label>
+<label>Movimento media<select id="move"><option value="none">Fermo</option><option value="zoom">Zoom lento</option><option value="pan">Panoramica</option></select></label>
+<label>Sfondo<input id="bg" type="color" value="#101b32"></label>
+<p>File elaborati sul dispositivo, non inviati al server.</p>
+</section>
+<section class="workspace"><canvas id="output" width="1080" height="1920" aria-label="Anteprima composizione"></canvas><p class="meta" id="resolution">1080 × 1920 • 30 fps</p></section>
+<section class="panel">
+<h2>Motion & Three.js</h2>
+<label>Effetto<select id="effect"><option value="particles">Particelle</option><option value="snow">Neve</option><option value="rings">Anelli 3D</option><option value="cube">Cubo 3D</option><option value="none">Nessuno</option></select></label>
+<label>Colore effetto<input id="color" type="color" value="#66e4ff"></label>
+<label>Intensità<input id="strength" type="range" min="0" max="1" step=".01" value=".65"></label>
+<label>Velocità<input id="speed" type="range" min=".1" max="3" step=".05" value="1"></label>
+<label>Titolo<input id="title" type="text" maxlength="160" value="MOTION STUDIO"></label>
+<label>Sottotitolo<input id="subtitle" type="text" maxlength="180" value="CREATE SOMETHING"></label>
+<label>Animazione testo<select id="textMotion"><option value="slide">Slide + fade</option><option value="scale">Zoom + fade</option><option value="none">Fisso</option></select></label>
+<label>Dimensione testo<input id="textSize" type="range" min=".04" max=".15" step=".005" value=".075"></label>
+<label>Posizione verticale<input id="textY" type="range" min=".1" max=".9" step=".01" value=".75"></label>
+<label>Colore testo<input id="textColor" type="color" value="#ffffff"></label>
+</section>
+<section class="timeline">
+<h2>Timeline</h2><div class="row"><button id="play">▶ Play</button><button id="rewind">↺ Inizio</button><input id="seek" type="range" min="0" max="15" step=".01" value="0" aria-label="Posizione temporale"><span id="time" class="meta">0.00 / 15.00 s</span></div>
+<div class="track"><span id="mediaTrack">Media / sfondo</span></div><div class="track effects"><span>Effetto</span></div><div class="track title"><span>Testo</span></div>
+<p id="status" role="status">Avvio motore grafico…</p>
+</section></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const canvas=$('output'),ctx=canvas.getContext('2d',{alpha:false});
+let engine=null, media=null, url=null, loadId=0, playing=false, exporting=false, time=0, start=0, raf=0;
+const duration=()=>Math.min(60,Math.max(1,Number($('duration').value)||15));
+const value=id=>Number($(id).value);
+const say=s=>$('status').textContent=s;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rand=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+let points=Array.from({length:220},(_,i)=>[rand(i*3),rand(i*3+1),rand(i*3+2)]);
+function resize(){const [w,h]=$('format').value.split('x').map(Number);canvas.width=w;canvas.height=h;$('resolution').textContent=w+' × '+h+' • 30 fps';if(engine){engine.renderer.setSize(w,h,false);engine.camera.aspect=w/h;engine.camera.updateProjectionMatrix()}draw(time)}
+function release(){if(media instanceof HTMLVideoElement){media.pause();media.removeAttribute('src');media.load()}if(url)URL.revokeObjectURL(url);media=null;url=null}
+async function load(file){if(!file||exporting)return;const id=++loadId;pause();release();if(!/^(image|video)\//.test(file.type)){say('Formato non supportato');return}const objectURL=URL.createObjectURL(file);url=objectURL;const v=file.type.startsWith('video/')?document.createElement('video'):new Image();try{await new Promise((ok,no)=>{if(v instanceof HTMLVideoElement){v.preload='auto';v.muted=true;v.playsInline=true;v.addEventListener('loadeddata',ok,{once:true});v.addEventListener('error',no,{once:true})}else{v.onload=ok;v.onerror=no}v.src=objectURL});if(id!==loadId)return;media=v;if(v instanceof HTMLVideoElement){v.loop=true;if(Number.isFinite(v.duration))$('duration').value=clamp(Math.ceil(v.duration),1,60)}$('filename').textContent=file.name;$('mediaTrack').textContent=file.name;time=0;update();draw(time);say('Media pronto')}catch(e){if(id===loadId){release();say('Impossibile leggere il file in questo browser')}}}
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};$('drop').ondragleave=()=>$('drop').classList.remove('active');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');load(e.dataTransfer.files[0])};
+$('remove').onclick=()=>{++loadId;pause();release();$('filename').textContent='Nessun file • scena demo';$('mediaTrack').textContent='Media / sfondo';draw(time)};
+function drawMedia(t){const w=canvas.width,h=canvas.height;ctx.fillStyle=$('bg').value;ctx.fillRect(0,0,w,h);if(!media)return;const mw=media.videoWidth||media.naturalWidth,mh=media.videoHeight||media.naturalHeight;if(!mw||!mh)return;const progress=t/duration();const zoom=value('zoom')*($('move').value==='zoom'?1+progress*.18:1);const fit=$('fit').value==='cover'?Math.max:Math.min;const k=fit(w/mw,h/mh)*zoom;const dw=mw*k,dh=mh*k;const pan=$('move').value==='pan'?(progress-.5)*Math.max(0,dw-w):0;ctx.drawImage(media,(w-dw)/2+pan,(h-dh)/2,dw,dh)}
+async function init3D(){try{const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setClearColor(0,0);renderer.setPixelRatio(1);const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,canvas.width/canvas.height,.1,100);camera.position.z=12;const group=new T.Group();scene.add(group);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(points.length*3),3));const mat=new T.PointsMaterial({color:0xffffff,size:.075,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending});const particles=new T.Points(geo,mat);group.add(particles);const ringMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,wireframe:true,opacity:.7});const rings=new T.Group();for(let i=0;i<3;i++){const mesh=new T.Mesh(new T.TorusGeometry(1.7+i*.23,.045,8,64),ringMat);mesh.rotation.x=i*.72;mesh.rotation.y=i*.9;rings.add(mesh)}group.add(rings);const cube=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2.8,2.8,2.8)),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));group.add(cube);engine={renderer,scene,camera,particles,mat,geo,rings,ringMat,cube};resize();say('Three.js attivo • rendering locale')}catch(e){say('WebGL non disponibile: fallback Canvas 2D per particelle e neve')}}
+function drawEffect(t){const effect=$('effect').value,s=value('strength'),speed=value('speed'),col=$('color').value,w=canvas.width,h=canvas.height;if(effect==='none'||s===0)return;if(engine){const e=engine;const p=e.geo.attributes.position;const vertical=2*Math.tan(Math.PI/8)*12,horizontal=vertical*e.camera.aspect;e.particles.visible=effect==='particles'||effect==='snow';e.rings.visible=effect==='rings';e.cube.visible=effect==='cube';e.mat.color.set(col);e.mat.opacity=s;e.mat.size=effect==='snow'?.1:.065;e.ringMat.color.set(col);e.ringMat.opacity=s;e.cube.material.color.set(col);e.cube.material.opacity=s;points.forEach((v,i)=>{const y=((v[1]+(effect==='snow'?-.09:.045)*t*speed*(.5+v[2]))%1+1)%1;p.setXYZ(i,(v[0]-.5)*horizontal+Math.sin(t*speed*.8+i)*.15,(y-.5)*vertical,(v[2]-.5)*1.5)});p.needsUpdate=true;e.rings.rotation.set(t*speed*.32,t*speed*.45,0);e.cube.rotation.set(t*speed*.4,t*speed*.6,t*speed*.1);e.renderer.render(e.scene,e.camera);ctx.drawImage(e.renderer.domElement,0,0,w,h)}else if(effect==='particles'||effect==='snow'){ctx.save();ctx.fillStyle=col;points.forEach((v,i)=>{ctx.globalAlpha=s*(.25+v[2]*.75);const y=((v[1]+(effect==='snow'?.09:-.045)*t*speed*(.5+v[2]))%1+1)%1;ctx.beginPath();ctx.arc(v[0]*w+Math.sin(t*speed+i)*10,y*h,1+v[2]*5,0,Math.PI*2);ctx.fill()});ctx.restore()}}
+function drawText(t){const title=$('title').value,sub=$('subtitle').value;if(!title&&!sub)return;const w=canvas.width,h=canvas.height,unit=Math.min(w,h),anim=$('textMotion').value;let a=anim==='none'?1:clamp(t/.7,0,1);a=1-Math.pow(1-a,3);ctx.save();ctx.globalAlpha=a;ctx.translate(w/2,h*value('textY')+(anim==='slide'?(1-a)*unit*.07:0));if(anim==='scale')ctx.scale(.8+.2*a,.8+.2*a);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=$('textColor').value;ctx.shadowColor='#000b';ctx.shadowBlur=unit*.02;const size=unit*value('textSize');ctx.font='700 '+size+'px system-ui, sans-serif';ctx.fillText(title,0,0,w*.9);ctx.font='400 '+(size*.42)+'px system-ui, sans-serif';ctx.fillText(sub,0,size*.9,w*.9);ctx.restore()}
+function draw(t){drawMedia(t);drawEffect(t);drawText(t)}
+function update(){$('seek').max=duration();$('seek').value=time;$('time').textContent=time.toFixed(2)+' / '+duration().toFixed(2)+' s'}
+function syncVideo(t){if(media instanceof HTMLVideoElement&&Number.isFinite(media.duration)&&media.duration>0)media.currentTime=t%media.duration}
+function pause(){playing=false;cancelAnimationFrame(raf);if(media instanceof HTMLVideoElement)media.pause();$('play').textContent='▶ Play'}
+function tick(now){if(!playing)return;time=clamp((now-start)/1000,0,duration());draw(time);update();if(time>=duration()){pause();return}raf=requestAnimationFrame(tick)}
+async function play(){if(exporting)return;if(playing){pause();return}if(time>=duration())time=0;syncVideo(time);if(media instanceof HTMLVideoElement){try{await media.play()}catch(e){say('Riproduzione video non disponibile');return}}playing=true;start=performance.now()-time*1000;$('play').textContent='Ⅱ Pausa';raf=requestAnimationFrame(tick)}
+$('play').onclick=play;$('rewind').onclick=()=>{pause();time=0;syncVideo(time);update();draw(time)};$('seek').oninput=()=>{pause();time=value('seek');syncVideo(time);update();draw(time)};
+$('format').onchange=resize;$('duration').onchange=()=>{pause();$('duration').value=duration();time=clamp(time,0,duration());syncVideo(time);update();draw(time)};
+if('requestVideoFrameCallback' in HTMLVideoElement.prototype){} // rendering follows the shared timeline
+for(const id of ['fit','zoom','move','bg','effect','color','strength','speed','title','subtitle','textMotion','textSize','textY','textColor'])$(id).oninput=()=>draw(time);
+function download(blob,name){const link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('png').onclick=()=>{draw(time);canvas.toBlob(b=>{if(b)download(b,'motion-studio.png')},'image/png')};
+function lock(flag){document.querySelectorAll('button,input,select').forEach(el=>el.disabled=flag);$('drop').style.pointerEvents=flag?'none':''}
+function seekVideo(v,t){return new Promise((ok,no)=>{if(Math.abs(v.currentTime-t)<.02&&v.readyState>=2){ok();return}let timer;const clean=()=>{clearTimeout(timer);v.removeEventListener('seeked',done);v.removeEventListener('error',fail)};const done=()=>{clean();ok()};const fail=()=>{clean();no(new Error('Seek video non riuscito'))};v.addEventListener('seeked',done,{once:true});v.addEventListener('error',fail,{once:true});timer=setTimeout(fail,4000);v.currentTime=t})}
+async function exportVideo(){if(exporting)return;if(!window.MediaRecorder||!canvas.captureStream){say('Esportazione video non supportata da questo browser. Usa PNG o un browser compatibile.');return}pause();exporting=true;lock(true);let stream,recorder;const previous=time;try{time=0;if(media instanceof HTMLVideoElement){await seekVideo(media,0);await media.play()}draw(0);stream=canvas.captureStream(30);const types=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];const type=types.find(x=>MediaRecorder.isTypeSupported(x));recorder=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),videoBitsPerSecond:8000000});const chunks=[];const finished=new Promise((ok,no)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>ok(new Blob(chunks,{type:recorder.mimeType||type||chunks[0]?.type||'video/webm'}));recorder.onerror=e=>no(e.error||new Error('Registrazione fallita'))});recorder.start(250);const began=performance.now();await new Promise(resolve=>{function frame(now){time=clamp((now-began)/1000,0,duration());draw(time);update();say('Esportazione '+Math.round(time/duration()*100)+'% • mantieni la pagina aperta');if(time>=duration()||recorder.state==='inactive')resolve();else requestAnimationFrame(frame)}requestAnimationFrame(frame)});if(recorder.state!=='inactive')recorder.stop();const blob=await finished;if(!blob.size)throw new Error('Video vuoto');download(blob,'motion-studio.'+(blob.type.includes('mp4')?'mp4':'webm'));say('Video esportato • senza audio')}catch(e){say('Esportazione non riuscita: '+(e.message||e))}finally{if(recorder&&recorder.state!=='inactive')recorder.stop();stream?.getTracks().forEach(t=>t.stop());if(media instanceof HTMLVideoElement)media.pause();exporting=false;lock(false);time=previous;syncVideo(time);update();draw(time)}}
+$('export').onclick=exportVideo;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!exporting)pause()});
+resize();update();draw(0);init3D();
+</script>
+</body></html>
